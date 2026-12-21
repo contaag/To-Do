@@ -122,7 +122,10 @@
 
     /* Left Sidebar: 3-row grid (scroll area, timer bar, footer) */
     .sidebar {
+      width: 35%;
+      min-width: 330px;
       max-width: 460px;
+      flex-shrink: 0;
       height: 100%;
       background: var(--bg-card);
       border-right: 1px solid var(--border);
@@ -1631,6 +1634,7 @@
 
       .sidebar {
         max-width: none;
+        min-width: 0;
         width: 100%;
         border-right: none;
         flex: 1;
