@@ -600,7 +600,15 @@
       text-decoration: line-through;
       color: var(--text-muted);
     }
-
+    
+    .todo-note-preview {
+      margin-top: 2px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
     .todo-meta {
       display: flex;
       flex-wrap: wrap;
@@ -2972,7 +2980,7 @@
         const metaParts = [];
         if (proj) metaParts.push(`<span class="badge badge-project">${escapeHtml(proj.name)}</span>`);
         if (task.isRecurring) metaParts.push(`<span class="badge badge-recurring" title="Wiederkehrende Aufgabe">↻ Wiederkehrend</span>`);
-        metaParts.push(`<span data-note-badge="${task.id}" style="${task.notes && task.notes.trim() ? '' : 'display:none;'}" title="Notiz vorhanden">📝</span>`);
+        const noteText = (task.notes || '').trim();
         if (totalMin > 0) metaParts.push(`<span class="badge badge-time">⏱ ${formatDurationShortFromMin(totalMin)}</span>`);
 
         const detailsHtml = isExpanded ? `
@@ -3014,7 +3022,8 @@
               ` : ''}
               <div class="todo-content">
                 <div class="todo-title" data-task-title-display="${task.id}">${escapeHtml(task.title)}</div>
-                <div class="todo-meta">${metaParts.join('')}</div>
+                <div class="todo-note-preview" data-note-preview="${task.id}" style="${noteText ? '' : 'display:none;'}">${escapeHtml(noteText)}</div>
+                ${metaParts.length ? `<div class="todo-meta">${metaParts.join('')}</div>` : ''}
               </div>
               <div class="todo-actions">
                 ${!task.completed && openTotal > 1 ? `
