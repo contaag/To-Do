@@ -120,7 +120,7 @@
       text-overflow: ellipsis;
     }
 
-    /* Left Sidebar: 3-row grid (scroll area, timer bar, footer) */
+    /* Left Sidebar: 2-row grid (scroll area, timer bar) */
     .sidebar {
       width: 35%;
       min-width: 330px;
@@ -130,7 +130,7 @@
       background: var(--bg-card);
       border-right: 1px solid var(--border);
       display: grid;
-      grid-template-rows: 1fr auto auto;
+      grid-template-rows: 1fr auto;
       overflow: hidden;
     }
 
@@ -143,14 +143,14 @@
     }
 
     /* Right Main Area */
-   .main-area {
-  flex: 1;
-  height: 100%;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--bg-app);
+    .main-area {
+      flex: 1;
+      height: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-app);
     }
 
     /* Mobile Bottom Nav (hidden on desktop) */
@@ -811,47 +811,6 @@
     .timer-btn.primary:hover { background: var(--accent-hover); }
     .timer-btn.done { background: var(--success); border-color: var(--success); }
     .timer-btn.done:hover { background: #059669; }
-
-    /* ========================================================================
-       SIDEBAR FOOTER
-       ======================================================================== */
-    .sidebar-footer {
-      padding: 8px 14px 10px;
-      border-top: 1px solid var(--border);
-      background: var(--bg-card);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .sidebar-footer-btns {
-      display: flex;
-      gap: 6px;
-      width: 100%;
-    }
-
-    .sidebar-footer-btns .btn { flex: 1; }
-
-    .sidebar-footer-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .backup-status {
-      font-size: 11px;
-      color: var(--text-muted);
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-
-    .backup-status.is-warning {
-      background: var(--warning-soft);
-      color: var(--warning-text);
-      font-weight: 500;
-    }
 
     /* ========================================================================
        RIGHT PANEL: TOP NAV
@@ -1673,11 +1632,11 @@
       }
 
       /* Space for fixed bottom nav (and timer bar when visible) */
-      .sidebar-footer {
-        padding-bottom: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom) + 10px);
+      .todo-list-wrap {
+        padding-bottom: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom) + 16px);
       }
-      .app-shell.has-active-timer .sidebar-footer {
-        padding-bottom: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom) + 110px);
+      .app-shell.has-active-timer .todo-list-wrap {
+        padding-bottom: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom) + 116px);
       }
       .cal-grid-body,
       .month-grid,
@@ -1819,22 +1778,6 @@
           <button type="button" class="timer-btn primary" id="btnTimerPauseResume">Pause</button>
           <button type="button" class="timer-btn" id="btnTimerEndSession">Session beenden</button>
           <button type="button" class="timer-btn done" id="btnTimerStopDone">Stopp &amp; Erledigt</button>
-        </div>
-      </div>
-
-      <!-- SIDEBAR FOOTER -->
-      <div class="sidebar-footer">
-        <div class="sidebar-footer-btns">
-          <button type="button" class="btn btn-sm" id="btnExportJson">JSON Export</button>
-          <button type="button" class="btn btn-sm" id="btnImportJson">JSON Import</button>
-          <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none;">
-        </div>
-        <div class="sidebar-footer-meta">
-          <div class="backup-status" id="backupStatusEl"></div>
-          <button type="button" class="sync-btn" data-open-sync title="Cloud-Synchronisation">
-            <span class="sync-dot"></span>
-            <span class="sync-label">Offline / Login</span>
-          </button>
         </div>
       </div>
     </aside>
@@ -2095,8 +2038,7 @@
             reportTypeFilter: 'all',
             projectStatusFilter: 'active',
             selectedProjectId: null,
-            completedCollapsed: false,
-            lastBackupAt: null
+            completedCollapsed: false
           }
         };
       }
@@ -2199,14 +2141,6 @@
         }
 
         const rawUi = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
-        const lastBackupRaw = rawUi.lastBackupAt;
-        let lastBackupAt = null;
-        if (typeof lastBackupRaw === 'number' && Number.isFinite(lastBackupRaw)) {
-          lastBackupAt = lastBackupRaw;
-        } else if (typeof lastBackupRaw === 'string' && !Number.isNaN(Date.parse(lastBackupRaw))) {
-          lastBackupAt = Date.parse(lastBackupRaw);
-        }
-
         const todayKey = toDateKey(new Date());
         const desktopTab = ['calendar', 'projects', 'reports'].includes(rawUi.desktopTab)
           ? rawUi.desktopTab
@@ -2232,8 +2166,7 @@
             : (rawUi.reportTaskType === 'onetime' ? 'once' : (rawUi.reportTaskType === 'recurring' ? 'recurring' : 'all')),
           projectStatusFilter: ['active', 'all', 'completed'].includes(rawUi.projectStatusFilter) ? rawUi.projectStatusFilter : 'active',
           selectedProjectId: rawUi.selectedProjectId && projIds.has(rawUi.selectedProjectId) ? rawUi.selectedProjectId : (projects[0] ? projects[0].id : null),
-          completedCollapsed: Boolean(rawUi.completedCollapsed),
-          lastBackupAt
+          completedCollapsed: Boolean(rawUi.completedCollapsed)
         };
 
         return {
@@ -2931,28 +2864,6 @@
       /* ======================================================================
          SIDEBAR RENDERING
          ====================================================================== */
-      function renderBackupStatus() {
-        const el = document.getElementById('backupStatusEl');
-        if (!el) return;
-        const ts = state.ui.lastBackupAt;
-        if (!ts) {
-          el.textContent = 'Noch kein Backup';
-          el.classList.add('is-warning');
-          return;
-        }
-        const diffDays = Math.floor((Date.now() - ts) / 86400000);
-        if (diffDays <= 0) {
-          el.textContent = 'Backup: heute';
-          el.classList.remove('is-warning');
-        } else if (diffDays === 1) {
-          el.textContent = 'Backup: vor 1 Tag';
-          el.classList.remove('is-warning');
-        } else {
-          el.textContent = `Backup: vor ${diffDays} Tagen`;
-          el.classList.toggle('is-warning', diffDays > 7);
-        }
-      }
-
       function renderSidebar() {
         const pillsContainer = document.getElementById('listPillsContainer');
         pillsContainer.innerHTML = state.lists.map(l => {
@@ -3026,7 +2937,6 @@
         }
 
         renderActiveTimerBar();
-        renderBackupStatus();
       }
 
       function renderTodoItemHtml(task, openIndex, openTotal) {
@@ -4350,40 +4260,6 @@
       }
 
       /* ======================================================================
-         JSON BACKUP
-         ====================================================================== */
-      function exportJsonBackup() {
-        state.ui.lastBackupAt = Date.now();
-        saveState();
-        renderBackupStatus();
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `todo-tracker-backup-${toDateKey(new Date())}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('JSON-Backup exportiert.');
-      }
-
-      function handleJsonImport(file) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(reader.result);
-            state = sanitizeState(parsed);
-            saveState();
-            calendarNeedsAutoScroll = true;
-            renderAll();
-            showToast('Backup erfolgreich wiederhergestellt.');
-          } catch (e) {
-            showToast('Ungültige JSON-Datei.');
-          }
-        };
-        reader.readAsText(file);
-      }
-
-      /* ======================================================================
          NAVIGATION & INIT
          ====================================================================== */
       function getActiveRightTab() {
@@ -4430,7 +4306,7 @@
           }
         });
 
-        // Sync modal triggers (Header, Top-Nav, Sidebar Footer)
+        // Sync modal triggers (Mobile Header & Desktop Top-Nav)
         document.querySelectorAll('[data-open-sync]').forEach(btn => {
           btn.onclick = openSyncModal;
         });
@@ -4505,16 +4381,6 @@
         };
         document.getElementById('btnTimerEndSession').onclick = () => endTimerSession(false);
         document.getElementById('btnTimerStopDone').onclick = () => endTimerSession(true);
-
-        // JSON Backup
-        document.getElementById('btnExportJson').onclick = exportJsonBackup;
-        document.getElementById('btnImportJson').onclick = () => document.getElementById('jsonImportInput').click();
-        document.getElementById('jsonImportInput').onchange = (e) => {
-          if (e.target.files && e.target.files[0]) {
-            handleJsonImport(e.target.files[0]);
-            e.target.value = '';
-          }
-        };
 
         // Desktop top navigation
         document.querySelectorAll('#mainNavTabs .nav-tab').forEach(btn => {
