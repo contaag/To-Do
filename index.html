@@ -3168,8 +3168,12 @@
             if (!task) return;
             task.notes = ta.value;
             autoResizeTextarea(ta);
-            const badge = container.querySelector(`[data-note-badge="${task.id}"]`);
-            if (badge) badge.style.display = ta.value.trim() ? '' : 'none';
+            const noteText = ta.value.trim();
+            const preview = container.querySelector(`[data-note-preview="${task.id}"]`);
+            if (preview) {
+              preview.textContent = noteText;
+              preview.style.display = noteText ? '' : 'none';
+            }
             if (state.activeTimer && state.activeTimer.taskId === task.id) {
               renderActiveTimerBar();
             }
